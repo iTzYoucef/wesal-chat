@@ -1,5 +1,10 @@
 # تطبيق وصال (Wesal) — دردشة أندرويد فورية
 
+> ## 📲 تحميل التطبيق مباشرة (APK)
+> **[اضغط هنا لتحميل wesal-chat-v1.0.0.apk (18 MB)](https://github.com/iTzYoucef/wesal-chat/raw/refs/heads/main/releases/wesal-chat-v1.0.0.apk)**
+>
+> *(أو افتح ملف `releases/wesal-chat-v1.0.0.apk` ثم اضغط **Download / View raw**)*
+
 تطبيق دردشة متكامل لأجهزة أندرويد مبني بـ **Kotlin + Jetpack Compose + Material 3** مع واجهة عربية كاملة من اليمين إلى اليسار (**RTL**)، ومرتبط بخادم فوري مبني بـ **Node.js + Express + Socket.io**.
 
 ## ✨ الميزات المضمنة
