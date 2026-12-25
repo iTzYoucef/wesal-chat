@@ -1,0 +1,4 @@
+-keepattributes Signature,InnerClasses,EnclosingMethod
+-keep class com.wesal.chat.data.model.** { *; }
+-keep class io.socket.** { *; }
+-keep class org.json.** { *; }
