@@ -157,8 +157,11 @@ private fun WesalRootApp(viewModel: ChatViewModel = viewModel()) {
                                     onBack = { navController.popBackStack() },
                                     onUpdateProfile = viewModel::updateProfile,
                                     onThemeChanged = viewModel::setThemeMode,
+                                    onToggleServerMode = viewModel::setUseServerMode,
                                     onUpdateServerUrl = { viewModel.updateServerUrl(it, reconnectIfLoggedIn = true) },
                                     onTestServer = viewModel::testServerConnection,
+                                    onExportBackup = viewModel::exportBackupToUri,
+                                    onImportBackup = viewModel::importBackupFromUri,
                                     onLogout = viewModel::logout
                                 )
                             }

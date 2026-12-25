@@ -1,7 +1,9 @@
 package com.wesal.chat.data.local
 
 import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.google.gson.Gson
@@ -22,6 +24,8 @@ class PreferencesManager(private val context: Context) {
         private val KEY_USER = stringPreferencesKey("current_user")
         private val KEY_SERVER_URL = stringPreferencesKey("server_url")
         private val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
+        private val KEY_USE_SERVER = booleanPreferencesKey("use_server_mode")
+        private val KEY_LAST_BACKUP = longPreferencesKey("last_drive_backup_at")
     }
 
     val tokenFlow: Flow<String?> = context.dataStore.data.map { it[KEY_TOKEN] }
@@ -40,9 +44,21 @@ class PreferencesManager(private val context: Context) {
         ThemeMode.fromKey(prefs[KEY_THEME_MODE])
     }
 
+    val useServerModeFlow: Flow<Boolean> = context.dataStore.data.map { prefs ->
+        prefs[KEY_USE_SERVER] ?: false // Default: serverless local + Google Drive backup!
+    }
+
+    val lastBackupAtFlow: Flow<Long> = context.dataStore.data.map { prefs ->
+        prefs[KEY_LAST_BACKUP] ?: 0L
+    }
+
     suspend fun getToken(): String? = tokenFlow.first()
 
     suspend fun getServerUrl(): String = serverUrlFlow.first()
+
+    suspend fun getUseServerMode(): Boolean = useServerModeFlow.first()
+
+    suspend fun getLastBackupAt(): Long = lastBackupAtFlow.first()
 
     suspend fun saveSession(token: String, user: User) {
         context.dataStore.edit { prefs ->
@@ -74,6 +90,18 @@ class PreferencesManager(private val context: Context) {
     suspend fun saveThemeMode(mode: ThemeMode) {
         context.dataStore.edit { prefs ->
             prefs[KEY_THEME_MODE] = mode.key
+        }
+    }
+
+    suspend fun saveUseServerMode(enabled: Boolean) {
+        context.dataStore.edit { prefs ->
+            prefs[KEY_USE_SERVER] = enabled
+        }
+    }
+
+    suspend fun saveLastBackupAt(timestamp: Long) {
+        context.dataStore.edit { prefs ->
+            prefs[KEY_LAST_BACKUP] = timestamp
         }
     }
 

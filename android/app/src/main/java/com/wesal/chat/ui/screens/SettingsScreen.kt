@@ -1,5 +1,8 @@
 package com.wesal.chat.ui.screens
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,6 +20,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.BrightnessAuto
+import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.LightMode
@@ -33,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -48,6 +54,9 @@ import androidx.compose.ui.unit.dp
 import com.wesal.chat.data.model.ThemeMode
 import com.wesal.chat.ui.components.UserAvatar
 import com.wesal.chat.viewmodel.MainUiState
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -56,14 +65,34 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onUpdateProfile: (name: String, bio: String) -> Unit,
     onThemeChanged: (ThemeMode) -> Unit,
+    onToggleServerMode: (Boolean) -> Unit,
     onUpdateServerUrl: (String) -> Unit,
     onTestServer: (String) -> Unit,
+    onExportBackup: (Uri) -> Unit,
+    onImportBackup: (Uri) -> Unit,
     onLogout: () -> Unit
 ) {
     val user = uiState.currentUser
     var name by remember(user?.id) { mutableStateOf(user?.name.orEmpty()) }
     var bio by remember(user?.id) { mutableStateOf(user?.bio.orEmpty()) }
     var serverUrl by remember(uiState.serverUrl) { mutableStateOf(uiState.serverUrl) }
+
+    val exportBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) onExportBackup(uri)
+    }
+
+    val importBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) onImportBackup(uri)
+    }
+
+    val backupDateLabel = remember(uiState.lastBackupAt) {
+        if (uiState.lastBackupAt <= 0L) "لم يتم أخذ نسخة احتياطية بعد"
+        else SimpleDateFormat("yyyy/MM/dd - HH:mm", Locale.ENGLISH).format(Date(uiState.lastBackupAt))
+    }
 
     Scaffold(
         topBar = {
@@ -146,6 +175,64 @@ fun SettingsScreen(
                 }
             }
 
+            // Google Drive Backup Card
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = "النسخ الاحتياطي — Google Drive",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "احفظ رسائلك ومحادثاتك مباشرة في حسابك على Google Drive أو استعدها في أي وقت. عند الضغط اختر «Google Drive» من القائمة.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "المحفوظ حالياً: ${uiState.storedConversationsCount} محادثات • ${uiState.storedMessagesCount} رسالة",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = "آخر نسخة احتياطية: $backupDateLabel",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Button(
+                        onClick = {
+                            val stamp = SimpleDateFormat("yyyy-MM-dd", Locale.ENGLISH).format(Date())
+                            exportBackupLauncher.launch("wesal-backup-$stamp.json")
+                        },
+                        enabled = !uiState.isLoading,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Rounded.CloudUpload, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("حفظ نسخة في Google Drive")
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = {
+                            importBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+                        },
+                        enabled = !uiState.isLoading,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Rounded.CloudDownload, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("استعادة من Google Drive")
+                    }
+                }
+            }
+
             // Theme card
             Card(
                 shape = RoundedCornerShape(20.dp),
@@ -187,42 +274,62 @@ fun SettingsScreen(
                 }
             }
 
-            // Server card
+            // Optional external server card
             Card(
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = "خادم الدردشة (Socket.io)",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    OutlinedTextField(
-                        value = serverUrl,
-                        onValueChange = { serverUrl = it },
-                        label = { Text("رابط الخادم") },
-                        leadingIcon = { Icon(Icons.Rounded.Dns, contentDescription = null) },
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                        OutlinedButton(
-                            onClick = { onTestServer(serverUrl) },
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("اختبار")
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "استخدام خادم خارجي (اختياري)",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = if (uiState.useServerMode) "متصل بوضع Socket.io بين عدة هواتف" else "موقوف • التطبيق يعمل مباشرة بدون خادم",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
-                        Button(
-                            onClick = { onUpdateServerUrl(serverUrl) },
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("حفظ وإعادة اتصال")
+                        Switch(
+                            checked = uiState.useServerMode,
+                            onCheckedChange = onToggleServerMode
+                        )
+                    }
+
+                    if (uiState.useServerMode) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        OutlinedTextField(
+                            value = serverUrl,
+                            onValueChange = { serverUrl = it },
+                            label = { Text("رابط الخادم") },
+                            leadingIcon = { Icon(Icons.Rounded.Dns, contentDescription = null) },
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                            OutlinedButton(
+                                onClick = { onTestServer(serverUrl) },
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("اختبار")
+                            }
+                            Button(
+                                onClick = { onUpdateServerUrl(serverUrl) },
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("حفظ وإعادة اتصال")
+                            }
                         }
                     }
                 }
@@ -242,7 +349,7 @@ fun SettingsScreen(
             ) {
                 Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("تسجيل الخروج", fontWeight = FontWeight.Bold)
+                Text("تسجيل الخروج / تبديل الحساب", fontWeight = FontWeight.Bold)
             }
         }
     }

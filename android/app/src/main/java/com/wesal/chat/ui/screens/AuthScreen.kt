@@ -93,7 +93,9 @@ fun AuthScreen(
             ) {
                 AssistChip(
                     onClick = { showServerDialog = true },
-                    label = { Text("الخادم") },
+                    label = {
+                        Text(if (uiState.useServerMode) "وضع الخادم" else "بدون خادم • Google Drive")
+                    },
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Rounded.Dns,
@@ -310,9 +312,14 @@ fun AuthScreen(
 
             Spacer(modifier = Modifier.height(14.dp))
             Text(
-                text = "عنوان الخادم الحالي: ${uiState.serverUrl}",
+                text = if (uiState.useServerMode) {
+                    "عنوان الخادم الحالي: ${uiState.serverUrl}"
+                } else {
+                    "يعمل مباشرة على هاتفك بدون خادم • مع نسخ احتياطي إلى Google Drive"
+                },
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
             )
         }
     }

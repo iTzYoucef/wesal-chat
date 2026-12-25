@@ -113,7 +113,9 @@ fun ChatsListScreen(
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
-                        val subtitle = when (uiState.connectionState) {
+                        val subtitle = if (!uiState.useServerMode) {
+                            "بدون خادم • تخزين محلي + Drive"
+                        } else when (uiState.connectionState) {
                             ConnectionState.CONNECTED -> "متصل بالخادم الفوري"
                             ConnectionState.CONNECTING -> "جاري الاتصال..."
                             ConnectionState.DISCONNECTED -> "غير متصل - تحقق من الخادم"
@@ -121,7 +123,7 @@ fun ChatsListScreen(
                         Text(
                             text = subtitle,
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (uiState.connectionState == ConnectionState.CONNECTED) {
+                            color = if (!uiState.useServerMode || uiState.connectionState == ConnectionState.CONNECTED) {
                                 MaterialTheme.colorScheme.primary
                             } else {
                                 MaterialTheme.colorScheme.error
@@ -170,7 +172,7 @@ fun ChatsListScreen(
                 .background(MaterialTheme.colorScheme.background)
                 .padding(padding)
         ) {
-            if (uiState.connectionState != ConnectionState.CONNECTED) {
+            if (uiState.useServerMode && uiState.connectionState != ConnectionState.CONNECTED) {
                 Surface(
                     color = MaterialTheme.colorScheme.error.copy(alpha = 0.12f),
                     modifier = Modifier.fillMaxWidth()
